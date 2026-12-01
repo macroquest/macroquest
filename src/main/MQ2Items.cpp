@@ -613,6 +613,13 @@ public:
 			break;
 #endif
 
+#if HAS_COLLECTION_DEPOT
+		case eItemContainerCollectionDepot:
+			ImGui::Text("Collection Depot Max Capacity: %d", pLocalPC->CollectionDepotCapacity);
+			ImGui::Text("Collection Depot Populated: %d", pLocalPC->CollectionDepotPopulated);
+			break;
+#endif
+
 #if HAS_KEYRING_WINDOW
 		case eItemContainerMountKeyRingItems:
 			ImGui::Text("Mount Key Ring Max Capacity: %d (base)", pLocalPC->BaseKeyRingSlots[eMount]);

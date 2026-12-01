@@ -5246,6 +5246,10 @@ ItemContainer* GetItemContainerByType(ItemContainerInstance type)
 	case eItemContainerTradeskillDepot:
 		return pTradeskillDepotWnd ? &pTradeskillDepotWnd->Items : nullptr;
 #endif
+#if HAS_COLLECTION_DEPOT
+	case eItemContainerCollectionDepot:
+		return nullptr; // CollectionDepot items aren't stored in an ItemContainer either
+#endif
 
 	case eItemContainerRealEstate:   // todo
 	case eItemContainerKrono:        // this is a special value and doesn't actually exist as a container
@@ -5641,6 +5645,7 @@ bool PickupItem(const ItemGlobalIndex& globalIndex)
 	case eItemContainerSharedBank:
 	case eItemContainerDragonHoard:
 	case eItemContainerTradeskillDepot:
+	case eItemContainerCollectionDepot:
 		if (!pBankWnd || !pBankWnd->IsVisible())
 		{
 			WriteChatf("Can only interact with bank items if the bank window is open");
@@ -5875,6 +5880,7 @@ bool DropItem(const ItemGlobalIndex& globalIndex)
 	case eItemContainerSharedBank:
 	case eItemContainerDragonHoard:
 	case eItemContainerTradeskillDepot:
+	case eItemContainerCollectionDepot:
 		if (!pBankWnd || !pBankWnd->IsVisible())
 		{
 			WriteChatf("Can only interact with bank items if the bank window is open");
