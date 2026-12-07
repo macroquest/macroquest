@@ -79,11 +79,11 @@ static CTaskEntry* GetTaskByIndex(int taskIndex)
 	{
 		for (CTaskEntry& entry : GetTaskEntries(system))
 		{
-			if (!entry.TaskID && system != cTaskSystemTypeSoloQuest)
+			if (!entry.TaskID)
 				continue;
 
 			if (taskIndex == offset)
-				return entry.TaskID ? &entry : nullptr;
+				return &entry;
 
 			++offset;
 		}
@@ -92,7 +92,6 @@ static CTaskEntry* GetTaskByIndex(int taskIndex)
 	return nullptr;
 }
 
-// Empty shared and task slots are skipped. Quests are numbered by slot, empty or not.
 static int GetTaskTLOIndex(CTaskEntry* task)
 {
 	int offset = 0;
@@ -100,7 +99,7 @@ static int GetTaskTLOIndex(CTaskEntry* task)
 	{
 		for (CTaskEntry& entry : GetTaskEntries(system))
 		{
-			if (!entry.TaskID && system != cTaskSystemTypeSoloQuest)
+			if (!entry.TaskID)
 				continue;
 
 			if (&entry == task)
