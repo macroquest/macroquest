@@ -40,8 +40,6 @@ enum class TaskTypeMethods
 	Select = 1,
 };
 
-// The order in which the Task TLO numbers tasks. The shared task and the task slots only take an
-// index when they hold one. Quests are numbered by their slot, after those.
 static const TaskSystemType TaskSystemOrder[] = {
 	cTaskSystemTypeSharedQuest,
 	cTaskSystemTypeTask,
@@ -79,24 +77,13 @@ static CTaskEntry* GetTaskByIndex(int taskIndex)
 	int offset = 0;
 	for (TaskSystemType system : TaskSystemOrder)
 	{
-		std::span<CTaskEntry> entries = GetTaskEntries(system);
-
-		if (system == cTaskSystemTypeSoloQuest)
+		for (CTaskEntry& entry : GetTaskEntries(system))
 		{
-			int slot = taskIndex - offset;
-			if (slot < 0 || slot >= static_cast<int>(entries.size()) || !entries[slot].TaskID)
-				return nullptr;
-
-			return &entries[slot];
-		}
-
-		for (CTaskEntry& entry : entries)
-		{
-			if (!entry.TaskID)
+			if (!entry.TaskID && system != cTaskSystemTypeSoloQuest)
 				continue;
 
 			if (taskIndex == offset)
-				return &entry;
+				return entry.TaskID ? &entry : nullptr;
 
 			++offset;
 		}
@@ -105,27 +92,15 @@ static CTaskEntry* GetTaskByIndex(int taskIndex)
 	return nullptr;
 }
 
+// Empty shared and task slots are skipped. Quests are numbered by slot, empty or not.
 static int GetTaskTLOIndex(CTaskEntry* task)
 {
 	int offset = 0;
 	for (TaskSystemType system : TaskSystemOrder)
 	{
-		std::span<CTaskEntry> entries = GetTaskEntries(system);
-
-		if (system == cTaskSystemTypeSoloQuest)
+		for (CTaskEntry& entry : GetTaskEntries(system))
 		{
-			for (int i = 0; i < static_cast<int>(entries.size()); ++i)
-			{
-				if (&entries[i] == task)
-					return offset + i;
-			}
-
-			return -1;
-		}
-
-		for (CTaskEntry& entry : entries)
-		{
-			if (!entry.TaskID)
+			if (!entry.TaskID && system != cTaskSystemTypeSoloQuest)
 				continue;
 
 			if (&entry == task)
