@@ -15,6 +15,8 @@
 #include "pch.h"
 #include "MQ2DataTypes.h"
 
+#include <span>
+
 namespace mq::datatypes {
 
 enum class TaskTypeMembers
@@ -38,31 +40,73 @@ enum class TaskTypeMethods
 	Select = 1,
 };
 
+static const TaskSystemType TaskSystemOrder[] = {
+	cTaskSystemTypeSharedQuest,
+	cTaskSystemTypeTask,
+	cTaskSystemTypeSoloQuest,
+};
+
+static std::span<CTaskEntry> GetTaskEntries(TaskSystemType system)
+{
+	switch (system)
+	{
+	case cTaskSystemTypeSharedQuest: return pTaskManager->SharedTaskEntries;
+	case cTaskSystemTypeTask: return pTaskManager->TaskEntries;
+	case cTaskSystemTypeSoloQuest: return pTaskManager->QuestEntries;
+	default: return {};
+	}
+}
+
 int FindTaskIndex(CTaskEntry* task)
 {
 	if (!task || !pTaskManager)
 		return -1;
 
-	switch (task->TaskSystem)
+	std::span<CTaskEntry> entries = GetTaskEntries(task->TaskSystem);
+	for (int i = 0; i < static_cast<int>(entries.size()); ++i)
 	{
-	case TaskSystemType::cTaskSystemTypeSharedQuest:
-		for (int i = 0; i < MAX_SHARED_TASK_ENTRIES; ++i)
-		{
-			if (&pTaskManager->SharedTaskEntries[i] == task)
-				return i;
-		}
-		break;
+		if (&entries[i] == task)
+			return i;
+	}
 
-	case TaskSystemType::cTaskSystemTypeSoloQuest:
-		for (int i = 0; i < MAX_QUEST_ENTRIES; ++i)
-		{
-			if (&pTaskManager->QuestEntries[i] == task)
-				return i;
-		}
-		break;
+	return -1;
+}
 
-	default:
-		break;
+static CTaskEntry* GetTaskByIndex(int taskIndex)
+{
+	int offset = 0;
+	for (TaskSystemType system : TaskSystemOrder)
+	{
+		for (CTaskEntry& entry : GetTaskEntries(system))
+		{
+			if (!entry.TaskID)
+				continue;
+
+			if (taskIndex == offset)
+				return &entry;
+
+			++offset;
+		}
+	}
+
+	return nullptr;
+}
+
+static int GetTaskTLOIndex(CTaskEntry* task)
+{
+	int offset = 0;
+	for (TaskSystemType system : TaskSystemOrder)
+	{
+		for (CTaskEntry& entry : GetTaskEntries(system))
+		{
+			if (!entry.TaskID)
+				continue;
+
+			if (&entry == task)
+				return offset;
+
+			++offset;
+		}
 	}
 
 	return -1;
@@ -147,6 +191,9 @@ bool MQ2TaskType::GetMember(MQVarPtr VarPtr, const char* Member, char* Index, MQ
 		case cTaskSystemTypeSharedQuest:
 			strcpy_s(DataTypeTemp, "Shared");
 			break;
+		case cTaskSystemTypeTask:
+			strcpy_s(DataTypeTemp, "Task");
+			break;
 		default:
 			strcpy_s(DataTypeTemp, "Unknown");
 			break;
@@ -162,32 +209,13 @@ bool MQ2TaskType::GetMember(MQVarPtr VarPtr, const char* Member, char* Index, MQ
 		if (!pTaskManager)
 			return false;
 
+		int index = GetTaskTLOIndex(pTask);
+		if (index < 0)
+			return false;
+
 		Dest.Type = pIntType;
-
-		unsigned int offset = 0;
-		for (int i = 0; i < MAX_SHARED_TASK_ENTRIES; ++i)
-		{
-			auto& sharedTask = pTaskManager->SharedTaskEntries[i];
-			if (sharedTask.TaskID && &sharedTask == pTask)
-			{
-				Dest.Int = i + 1;
-				return true;
-			}
-
-			if (sharedTask.TaskID)
-				++offset;
-		}
-
-		for (int i = 0; i < MAX_QUEST_ENTRIES; ++i)
-		{
-			if (&pTaskManager->QuestEntries[i] == pTask)
-			{
-				Dest.Int = i + offset + 1;
-				return true;
-			}
-		}
-
-		return false;
+		Dest.Int = index + 1;
+		return true;
 	}
 
 	case TaskTypeMembers::Leader:
@@ -384,58 +412,22 @@ bool MQ2TaskType::dataTask(const char* szIndex, MQTypeVar& Ret)
 		return false;
 
 	int taskIndex = GetIntFromString(szIndex, 0) - 1; // this is 1-indexed in the TLO
-	if (taskIndex >= 0) {
-		unsigned char offset = 0;
+	if (taskIndex >= 0)
+	{
+		Ret.Ptr = GetTaskByIndex(taskIndex);
+		return Ret.Ptr != nullptr;
+	}
 
-		// let's bail early if we have a bad index, no need to log because this argument is unconstrained
-		if (taskIndex >= MAX_SHARED_TASK_ENTRIES + MAX_QUEST_ENTRIES)
-			return false;
-
-		for (int i = 0; i < MAX_SHARED_TASK_ENTRIES; ++i)
+	// look up the task by name
+	for (TaskSystemType system : TaskSystemOrder)
+	{
+		for (CTaskEntry& entry : GetTaskEntries(system))
 		{
-			auto& sharedEntry = pTaskManager->SharedTaskEntries[i];
-			if (taskIndex == i && sharedEntry.TaskID)
+			if (entry.TaskID && MaybeExactCompare(entry.TaskTitle, szIndex))
 			{
-				Ret.Ptr = &sharedEntry;
+				Ret.Ptr = &entry;
 				return true;
 			}
-
-			// shared entry exists, but we don't want it by index
-			if (sharedEntry.TaskID)
-				++offset;
-		}
-
-		// offset the index by the number of shared tasks that existed before looking for solo tasks
-		// this should never be less than 0 because offset only increases if we didn't find a
-		// shared task by index and there was a shared task, but just in case let's make sure we
-		// don't get an array out of bounds
-		if (taskIndex < offset || taskIndex - offset >= MAX_QUEST_ENTRIES)
-		{
-			DebugSpewAlways("Index %d (passed %s) out of bounds for quest entries", taskIndex - offset, szIndex);
-			return false;
-		}
-
-		Ret.Ptr = &pTaskManager->QuestEntries[taskIndex - offset];
-		return true;
-	}
-
-	// look up the task by name -- we loop by index here because it's the easiest way to
-	// loop by address of the task arrays
-	for (auto& sharedEntry : pTaskManager->SharedTaskEntries)
-	{
-		if (sharedEntry.TaskID && MaybeExactCompare(sharedEntry.TaskTitle, szIndex))
-		{
-			Ret.Ptr = &sharedEntry;
-			return true;
-		}
-	}
-
-	for (auto& questEntry : pTaskManager->QuestEntries)
-	{
-		if (questEntry.TaskID && MaybeExactCompare(questEntry.TaskTitle, szIndex))
-		{
-			Ret.Ptr = &questEntry;
-			return true;
 		}
 	}
 
@@ -540,29 +532,20 @@ ObjectiveIndex FindObjectiveIndex(CTaskElement* objective)
 	if (!pTaskManager || !objective)
 		return { -1, -1, TaskSystemType::cTaskSystemTypeTask };
 
-	for (int i = 0; i < MAX_SHARED_TASK_ENTRIES; ++i)
+	for (TaskSystemType system : TaskSystemOrder)
 	{
-		auto sharedEntry = &pTaskManager->SharedTaskEntries[i];
-		if (!sharedEntry || !sharedEntry->TaskID)
-			continue;
-
-		for (int j = 0; j < MAX_TASK_ELEMENTS; ++j)
+		std::span<CTaskEntry> entries = GetTaskEntries(system);
+		for (int i = 0; i < static_cast<int>(entries.size()); ++i)
 		{
-			if (&sharedEntry->Elements[j] == objective)
-				return { i, j, TaskSystemType::cTaskSystemTypeSharedQuest };
-		}
-	}
+			CTaskEntry& entry = entries[i];
+			if (!entry.TaskID)
+				continue;
 
-	for (int i = 0; i < MAX_QUEST_ENTRIES; ++i)
-	{
-		auto questEntry = &pTaskManager->QuestEntries[i];
-		if (!questEntry || !questEntry->TaskID)
-			continue;
-
-		for (int j = 0; j < MAX_TASK_ELEMENTS; ++j)
-		{
-			if (&questEntry->Elements[j] == objective)
-				return { i, j, TaskSystemType::cTaskSystemTypeSoloQuest };
+			for (int j = 0; j < MAX_TASK_ELEMENTS; ++j)
+			{
+				if (&entry.Elements[j] == objective)
+					return { i, j, system };
+			}
 		}
 	}
 
