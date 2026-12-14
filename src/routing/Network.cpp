@@ -1120,7 +1120,6 @@ private:
 			}
 			else
 			{
-				// this is normal operation -- just put the session into the map
 				auto stale_it = m_sessions.find(known_host);
 				if (stale_it != m_sessions.end())
 				{
@@ -1129,6 +1128,7 @@ private:
 					m_sessions.erase(stale_it);
 				}
 
+				// this is normal operation -- just put the session into the map
 				m_sessions.emplace(known_host, std::move(peer_it->second));
 			}
 
