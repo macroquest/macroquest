@@ -5645,7 +5645,9 @@ bool PickupItem(const ItemGlobalIndex& globalIndex)
 	case eItemContainerSharedBank:
 	case eItemContainerDragonHoard:
 	case eItemContainerTradeskillDepot:
+#if HAS_COLLECTION_DEPOT
 	case eItemContainerCollectionDepot:
+#endif
 		if (!pBankWnd || !pBankWnd->IsVisible())
 		{
 			WriteChatf("Can only interact with bank items if the bank window is open");
@@ -5880,7 +5882,9 @@ bool DropItem(const ItemGlobalIndex& globalIndex)
 	case eItemContainerSharedBank:
 	case eItemContainerDragonHoard:
 	case eItemContainerTradeskillDepot:
+#if HAS_COLLECTION_DEPOT
 	case eItemContainerCollectionDepot:
+#endif
 		if (!pBankWnd || !pBankWnd->IsVisible())
 		{
 			WriteChatf("Can only interact with bank items if the bank window is open");
