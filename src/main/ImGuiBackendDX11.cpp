@@ -843,7 +843,7 @@ float4 main(PS_INPUT input) : SV_Target
 void ImGui_ImplDX11_InvalidateDeviceObjects()
 {
 	ImGui_ImplDX11_Data* bd = ImGui_ImplDX11_GetBackendData();
-	if (!bd->pd3dDevice)
+	if (!bd || !bd->pd3dDevice)
 		return;
 
 	ImGuiPlatformIO& platform = ImGui::GetPlatformIO();

@@ -48,6 +48,8 @@
 #ifndef IMGUI_DISABLE
 #include "imgui_impl_dx11.h"
 
+#include "spdlog/spdlog.h"
+
 // DirectX
 #include <stdio.h>
 #include <d3d11.h>
@@ -737,17 +739,28 @@ static void ImGui_ImplDX11_CreateWindow(ImGuiViewport* viewport)
         if (SUCCEEDED(hr))
             break;
     }
-    IM_ASSERT(SUCCEEDED(hr));
+
+    if (FAILED(hr) || vd->SwapChain == nullptr)
+    {
+        SPDLOG_ERROR("ImGui_ImplDX11_CreateWindow: CreateSwapChain failed for viewport {:#x} ({}x{}): hr={:#010x}, device removed reason={:#010x}",
+            viewport->ID, viewport->Size.x, viewport->Size.y, static_cast<uint32_t>(hr),
+            static_cast<uint32_t>(bd->pd3dDevice->GetDeviceRemovedReason()));
+        vd->SwapChain = nullptr;
+        return;
+    }
+
     bd->pFactory->MakeWindowAssociation(hwnd, DXGI_MWA_NO_ALT_ENTER | DXGI_MWA_NO_WINDOW_CHANGES); // Disable e.g. Alt+Enter
 
     // Create the render target
-    if (vd->SwapChain != nullptr)
+    ID3D11Texture2D* pBackBuffer = nullptr;
+    vd->SwapChain->GetBuffer(0, IID_PPV_ARGS(&pBackBuffer));
+    if (pBackBuffer == nullptr)
     {
-        ID3D11Texture2D* pBackBuffer;
-        vd->SwapChain->GetBuffer(0, IID_PPV_ARGS(&pBackBuffer));
-        bd->pd3dDevice->CreateRenderTargetView(pBackBuffer, nullptr, &vd->RTView);
-        pBackBuffer->Release();
+        SPDLOG_ERROR("ImGui_ImplDX11_CreateWindow: failed to get back buffer for viewport {:#x}", viewport->ID);
+        return;
     }
+    bd->pd3dDevice->CreateRenderTargetView(pBackBuffer, nullptr, &vd->RTView);
+    pBackBuffer->Release();
 }
 
 static void ImGui_ImplDX11_DestroyWindow(ImGuiViewport* viewport)
@@ -790,6 +803,8 @@ static void ImGui_ImplDX11_RenderWindow(ImGuiViewport* viewport, void*)
 {
     ImGui_ImplDX11_Data* bd = ImGui_ImplDX11_GetBackendData();
     ImGui_ImplDX11_ViewportData* vd = (ImGui_ImplDX11_ViewportData*)viewport->RendererUserData;
+    if (vd == nullptr || vd->RTView == nullptr)
+        return;
     ImVec4 clear_color = ImVec4(0.0f, 0.0f, 0.0f, 1.0f);
     bd->pd3dDeviceContext->OMSetRenderTargets(1, &vd->RTView, nullptr);
     if (!(viewport->Flags & ImGuiViewportFlags_NoRendererClear))
@@ -800,7 +815,7 @@ static void ImGui_ImplDX11_RenderWindow(ImGuiViewport* viewport, void*)
 static void ImGui_ImplDX11_SwapBuffers(ImGuiViewport* viewport, void*)
 {
     ImGui_ImplDX11_ViewportData* vd = (ImGui_ImplDX11_ViewportData*)viewport->RendererUserData;
-    if (vd->SwapChain)
+    if (vd && vd->SwapChain)
         vd->SwapChain->Present(0, 0); // Present without vsync
 }
 
