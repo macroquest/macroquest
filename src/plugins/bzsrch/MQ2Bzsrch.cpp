@@ -509,6 +509,7 @@ void MQ2BzSrch(SPAWNINFO* pChar, char* szLine)
 	WriteChatColor("    [slot  any value you see in that box or an index, remember to enclose values with spaces in them with quotes like: \"some value\"]", USERCOLOR_WHO);
 	WriteChatColor("    [type  any value you see in that box or an index, remember to enclose values with spaces in them with quotes like: \"some value\"]", USERCOLOR_WHO);
 	WriteChatColor("    [price <low> <high>]", USERCOLOR_WHO);
+	WriteChatColor("    [level <low> <high>]", USERCOLOR_WHO);
 	WriteChatColor("    [prestige any value you see in that box or an index, remember to enclose values with spaces in them with quotes like: \"some value\"]", USERCOLOR_WHO);
 	WriteChatColor("    [augment any value you see in that box or an index, remember to enclose values with spaces in them with quotes like: \"some value\"]", USERCOLOR_WHO);
 	WriteChatColor("", USERCOLOR_WHO);
@@ -713,6 +714,39 @@ void DoCombo(CComboWnd* pCombo, const char* szArg, const char* key)
 	}
 }
 
+bool DoRange(CEditWnd* pMinInput, CEditWnd* pMaxInput, char*& szLine, const char* key)
+{
+	char szArg[MAX_STRING] = { 0 };
+
+	GetArg(szArg, szLine, 1);
+	szLine = GetNextArg(szLine, 1);
+	if (szArg[0] == 0)
+	{
+		MacroError("Bad %s low.", key);
+		return false;
+	}
+
+	if (pMinInput)
+	{
+		pMinInput->SetWindowText(szArg);
+	}
+
+	GetArg(szArg, szLine, 1);
+	szLine = GetNextArg(szLine, 1);
+	if (szArg[0] == 0)
+	{
+		MacroError("Bad %s high.", key);
+		return false;
+	}
+
+	if (pMaxInput)
+	{
+		pMaxInput->SetWindowText(szArg);
+	}
+
+	return true;
+}
+
 void BzReset(SPAWNINFO* pChar, char* szLine)
 {
 	BazaarSearchDone = false;
@@ -801,32 +835,13 @@ void BzSrchMe(SPAWNINFO* pChar, char* szLine)
 		}
 		else if (!strcmp(szArg, "price"))
 		{
-			GetArg(szArg, szLine, 1);
-			szLine = GetNextArg(szLine, 1);
-			if (szArg[0] == 0)
-			{
-				MacroError("Bad price low.");
+			if (!DoRange(pBazaarSearchWnd->pMinPriceInput, pBazaarSearchWnd->pMaxPriceInput, szLine, "price"))
 				return;
-			}
-
-			if (CEditWnd* pEdit = pBazaarSearchWnd->pMinPriceInput)
-			{
-				pEdit->SetWindowText(szArg);
-			}
-
-			GetArg(szArg, szLine, 1);
-			szLine = GetNextArg(szLine, 1);
-
-			if (szArg[0] == 0)
-			{
-				MacroError("Bad price high.");
+		}
+		else if (!_stricmp(szArg, "level"))
+		{
+			if (!DoRange(pBazaarSearchWnd->pMinLevelInput, pBazaarSearchWnd->pMaxLevelInput, szLine, "level"))
 				return;
-			}
-
-			if (CEditWnd* pEdit = pBazaarSearchWnd->pMaxPriceInput)
-			{
-				pEdit->SetWindowText(szArg);
-			}
 		}
 		else if (!_stricmp(szArg, "trader"))
 		{
@@ -857,31 +872,8 @@ void BzSrchMe(SPAWNINFO* pChar, char* szLine)
 #if HAS_STATMINMAX_INPUT
 		else if (ci_equals(szArg, "statvalue"))
 		{
-			GetArg(szArg, szLine, 1);
-			szLine = GetNextArg(szLine, 1);
-			if (szArg[0] == '\0')
-			{
-				MacroError("Bad stat value low.");
+			if (!DoRange(pBazaarSearchWnd->pMinStatInput, pBazaarSearchWnd->pMaxStatInput, szLine, "stat value"))
 				return;
-			}
-
-			if (CEditWnd* pEdit = pBazaarSearchWnd->pMinStatInput)
-			{
-				pEdit->SetWindowText(szArg);
-			}
-
-			GetArg(szArg, szLine, 1);
-			szLine = GetNextArg(szLine, 1);
-			if (szArg[0] == '\0')
-			{
-				MacroError("Bad state value high.");
-				return;
-			}
-
-			if (CEditWnd* pEdit = pBazaarSearchWnd->pMaxStatInput)
-			{
-				pEdit->SetWindowText(szArg);
-			}
 		}
 #endif
 		else
