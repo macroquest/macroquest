@@ -282,7 +282,7 @@ static void PerformLoggingCleanup()
 					return a.modifiedTime > b.modifiedTime;
 				});
 
-			std::copy_n(std::begin(dirItems), dirItems.size() - countCutoff, std::back_inserter(removeItems));
+			std::copy(std::begin(dirItems) + countCutoff, std::end(dirItems), std::back_inserter(removeItems));
 		}
 
 		if (firstTime && !removeItems.empty())
