@@ -221,7 +221,7 @@ public:
 		// scroll to bottom of chat window
 		OutputBox->SetVScrollPos(OutputBox->GetVScrollMax());
 
-		FontSize = size;
+		s_fontSize = size;
 	}
 
 	void Clear()
@@ -234,7 +234,6 @@ public:
 		}
 	}
 
-	int FontSize = 4;
 	CEditWnd* InputBox;
 	CStmlWnd* OutputBox;
 
