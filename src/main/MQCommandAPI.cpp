@@ -855,7 +855,8 @@ void MQCommandAPI::LoadAliases()
 		std::string value = GetPrivateProfileString("Aliases", alias, std::string(), mq::internal_paths::MQini);
 		if (!value.empty())
 		{
-			AddAlias(alias.c_str(), value.c_str(), false);
+			m_aliases.erase(alias);
+			AddAlias(alias, value, false);
 		}
 	}
 }

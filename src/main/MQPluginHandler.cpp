@@ -207,7 +207,7 @@ std::string_view GetCanonicalPluginName(std::string_view name, bool stripExtensi
 	if (name.length() >= 2)
 	{
 		if ((name[0] == 'm' || name[0] == 'M')
-			&& name[1] == 'q' || name[1] == 'Q')
+			&& (name[1] == 'q' || name[1] == 'Q'))
 		{
 			name = name.substr(2);
 

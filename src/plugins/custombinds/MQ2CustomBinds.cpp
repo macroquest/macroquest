@@ -243,6 +243,7 @@ void CustomBindCmd(SPAWNINFO* pChar, char* szLine)
 		if (index >= 0)
 		{
 			RemoveCustomBind(index);
+			SaveCustomBinds();
 			WriteChatColor("Custom bind deleted");
 		}
 		else

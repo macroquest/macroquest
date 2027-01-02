@@ -7395,6 +7395,7 @@ MQGameObject ToGameObject(const EQGroundItem& groundItem)
 	temp.z = groundItem.Z;
 	temp.heading = groundItem.Heading * 0.703125f;
 	temp.actor = groundItem.pActor;
+	temp.valid = true;
 
 	return temp;
 }
@@ -7414,6 +7415,7 @@ MQGameObject ToGameObject(const EQPlacedItem& placedItem)
 	temp.z = placedItem.Z;
 	temp.heading = placedItem.Heading * 0.703125f;
 	temp.actor = placedItem.pActor;
+	temp.valid = true;
 
 	return temp;
 }
