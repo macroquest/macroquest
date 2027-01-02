@@ -393,7 +393,7 @@ LuaEvent::LuaEvent(std::string_view name, std::string_view expression,
 	LuaEventProcessor* processor)
 	: m_name(name)
 	, m_expression(expression)
-	, m_function(func)
+	, m_function(processor->GetThread()->GetState(), func)
 	, m_processor(processor)
 {
 	if (options.has_value())
@@ -416,7 +416,7 @@ LuaEvent::~LuaEvent()
 
 LuaBind::LuaBind(const std::string& name, const sol::function& func, LuaEventProcessor* processor)
 	: m_name(name)
-	, m_function(func)
+	, m_function(processor->GetThread()->GetState(), func)
 	, m_processor(processor)
 {
 	AddCommand(m_name.c_str(), [this](PlayerClient*, const char* args) -> void
