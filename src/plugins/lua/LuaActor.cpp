@@ -219,7 +219,7 @@ struct CallbackInstance
 	// down, the dropboxes will be closed
 	CallbackInstance(const sol::thread& parent_thread, const sol::function& callback, LuaMessage&& message)
 		: m_message(std::move(message))
-		, m_callback(callback)
+		, m_callback(parent_thread.state(), callback)
 		, m_parentThread(parent_thread)
 	{
 		m_thread = sol::thread::create(parent_thread.state());
@@ -350,7 +350,7 @@ void LuaDropbox::Unregister()
 
 LuaDropbox::LuaDropbox(std::string_view name, const sol::function& callback, const sol::thread& parent_thread)
 	: m_name(name)
-	, m_callback(callback)
+	, m_callback(parent_thread.state(), callback)
 	, m_parentThread(parent_thread)
 	, m_dropbox(AddActor(m_name.c_str(), [this](const std::shared_ptr<Message>& message) { Receive(message); }))
 {

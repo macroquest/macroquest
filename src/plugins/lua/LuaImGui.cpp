@@ -131,7 +131,7 @@ void LuaImGuiProcessor::InitImAnimContext()
 
 LuaImGui::LuaImGui(std::string_view name, const sol::thread& parent_thread, const sol::function& callback)
 	: m_name(name)
-	, m_parentThread(parent_thread), m_callback(callback)
+	, m_parentThread(parent_thread), m_callback(parent_thread.state(), callback)
 {
 	m_thread = sol::thread::create(m_parentThread.state());
 	m_coroutine = sol::coroutine(m_thread.state(), m_callback);
